@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>文字风筝 - 艺术书法版</title>
+<link href="https://fonts.googleapis.com/css2?family=Long+Cang&family=Liu+Jian+Mao+Cao&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:100%; height:100%; overflow:hidden; background:#1a72c8; touch-action: none; }
+canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+#fab { position:fixed; bottom:28px; left:50%; transform:translateX(-50%); z-index:100; display:flex; gap:12px; }
+.fab-btn {
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.34);
+  backdrop-filter:blur(16px); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .2s,transform .2s; padding: 8px;
+}
+.fab-btn:hover { background:rgba(255,255,255,0.28); transform:scale(1.08); }
+#edit-panel {
+  display:none; align-items:center; gap:6px;
+  background:rgba(8,28,80,0.65); backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.24); border-radius:50px;
+  padding:7px 10px 7px 18px; box-shadow:0 6px 32px rgba(0,20,80,0.40);
+  animation:slideUp .22s cubic-bezier(.34,1.56,.64,1); white-space:nowrap;
+}
+#edit-panel.open { display:flex; }
+#edit-input {
+  border:none; background:transparent; outline:none;
+  font-size:15px; color:#fff; width:180px; letter-spacing:1px;
+  font-family: 'Long Cang', cursive; 
+}
+@media (max-width: 600px) { #edit-input { width: 140px; } }
+#edit-input::placeholder { color:rgba(255,255,255,0.38); }
+#char-count { font-size:11px; color:rgba(255,255,255,0.42); min-width:30px; text-align:right; }
+#char-count.warn { color:rgba(255,170,80,0.9); }
+.icon-btn {
+  width:34px; height:34px; border-radius:50%; border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; transition:background .15s;
+}
+#confirm-btn { background:rgba(100,200,120,0.22); }
+#cancel-btn { background:rgba(255,255,255,0.10); }
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(12px) scale(0.95); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fab">
+  <button id="fab-btn" class="fab-btn" title="编辑文字">
+    <svg viewBox="0 0 1024 1024" width="100%" height="100%"><path d="M994.986667 839.68c-1.706667-4.266667-5.12-7.68-9.386667-9.386667-87.04-39.253333-213.333333-227.84-222.72-284.16v-0.853333c0.853333-2.56 2.56-4.266667 3.413333-6.826667 1.706667-3.413333 2.56-5.973333 5.12-10.24 14.506667-32.426667 31.573333-69.973333 72.533334-106.666666 70.826667-62.293333 133.973333-97.28 134.826666-98.133334 6.826667-3.413333 11.093333-11.093333 10.24-18.773333 0-7.68-5.973333-14.506667-12.8-16.213333l-709.973333-230.4c-5.12-1.706667-11.093333 0-16.213333 2.56l-1.706667 0.853333c-5.12 5.12-6.826667 11.093333-5.973333 17.066667l93.013333 501.76-186.026667 358.4c-5.12 9.386667-0.853333 20.48 7.68 24.746666 3.413333 1.706667 6.826667 1.706667 8.533334 1.706667 5.973333 0 11.946667-3.413333 16.213333-8.533333l164.693333-317.44 32.426667 172.373333c1.706667 7.68 6.826667 12.8 14.506667 14.506667h4.266666c5.973333 0 11.093333-2.56 14.506667-7.68l0.853333-0.853334c16.213333-19.626667 58.88-71.68 116.906667-122.026666 23.04-21.333333 58.026667-33.28 92.16-45.226667l23.893333-8.533333c1.706667 8.533333 3.413333 18.773333 5.973334 30.72l2.56 14.506666c27.306667 136.533333 56.32 260.266667 116.053333 278.186667h5.12c8.533333 0 16.213333-5.973333 17.92-14.506667 2.56-9.386667-2.56-19.626667-12.8-23.04-41.813333-11.946667-73.386667-168.106667-88.746667-243.2l-0.853333-5.12c-4.266667-23.04-8.533333-39.253333-11.093333-51.2 17.066667-7.68 30.72-16.213333 42.666666-26.453333 5.12-5.12 10.24-10.24 15.36-16.213333 36.693333 87.893333 149.333333 238.933333 232.96 276.48 3.413333 1.706667 5.973333 1.706667 7.68 1.706666 6.826667 0 13.653333-4.266667 17.066667-11.093333 0.853333-3.413333 0.853333-8.533333-0.853333-12.8z" fill="#ffffff"></path></svg>
+  </button>
+  <button id="music-btn" class="fab-btn" title="音乐开关">
+    <svg id="music-svg" viewBox="0 0 24 24" width="100%" height="100%" fill="white">
+      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+    </svg>
+  </button>
+  <div id="edit-panel">
+    <input id="edit-input" type="text" placeholder="输入文字" maxlength="30" value="借一阵春风把日子里的烦恼吹散"/>
+    <span id="char-count">16/30</span>
+    <button class="icon-btn" id="confirm-btn"><svg width="15" height="15" viewBox="0 0 15 15" fill="none"><polyline points="2,7.5 6,11.5 13,3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="icon-btn" id="cancel-btn"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><line x1="2" y1="2" x2="11" y2="11" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="11" y1="2" x2="2" y2="11" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+
+<script>
+const ROPE_N = 60, MAX_CHAR = 30;
+const FONT_FACE = "'Long Cang', cursive"; 
+const AUDIO_SRC = 'music.mp3'; 
+
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H;
+const mctx = document.createElement('canvas').getContext('2d');
+
+const st = {
+  kx:0, ky:0, vx:0, vy:0, ang:0, wt:0, rows:[], rope:[], KW:0, KH:0,
+  fontReady:false, text:'借一阵春风把日子里的烦恼吹散',
+};
+
+// --- 音频逻辑 ---
+let bgMusic = new Audio(AUDIO_SRC); bgMusic.loop = true;
+function initMusic() { if (bgMusic.paused) bgMusic.play().catch(()=>{}); }
+function toggleMusic() {
+  if (bgMusic.paused) bgMusic.play(); else bgMusic.pause();
+  document.getElementById('music-btn').style.opacity = bgMusic.paused ? "0.5" : "1";
+}
+
+// ── 卷云 ── (保持你最喜欢的细腻版本)
+let cloudCanvas = null, cloudW = 0, cloudH = 0, cloudTime = 0;
+function seededRand(seed) { let s=(seed^0xdeadbeef)>>>0; return ()=>(s^=s<<13,s^=s>>>17,s^=s<<5,(s>>>0)/0xffffffff); }
+function wisp(oc, x0,y0, x1,y1, cpx,cpy, width, alpha) {
+  const g = oc.createLinearGradient(x0,y0,x1,y1);
+  g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(0.18,`rgba(255,255,255,${alpha})`);
+  g.addColorStop(0.82,`rgba(255,255,255,${alpha})`); g.addColorStop(1,'rgba(255,255,255,0)');
+  oc.save(); oc.filter=`blur(${width*0.7}px)`; oc.lineWidth=width; oc.lineCap='round';
+  oc.strokeStyle=g; oc.beginPath(); oc.moveTo(x0,y0); oc.quadraticCurveTo(cpx,cpy,x1,y1); oc.stroke(); oc.restore();
+}
+function haze(oc,cx,cy,rx,ry,a) { oc.save(); oc.scale(1,ry/rx); const g=oc.createRadialGradient(cx,cy*rx/ry,0,cx,cy*rx/ry,rx); g.addColorStop(0,`rgba(255,255,255,${a})`); g.addColorStop(0.5,`rgba(255,255,255,${a*0.3})`); g.addColorStop(1,'rgba(255,255,255,0)'); oc.beginPath(); oc.arc(cx,cy*rx/ry,rx,0,Math.PI*2); oc.fillStyle=g; oc.fill(); oc.restore(); }
+function buildWispCluster(oc,cx,cy,sc,seed) {
+  const r=seededRand(seed); haze(oc,cx,cy,170*sc,38*sc,0.040);
+  for(let i=0;i<24;i++){
+    let x0=cx+(r()-0.5)*260*sc, y0=cy+(r()-0.5)*38*sc, len=(50+r()*140)*sc, ang=(r()-0.5)*0.4, x1=x0+Math.cos(ang)*len, y1=y0+Math.sin(ang)*len;
+    wisp(oc,x0,y0,x1,y1,(x0+x1)/2+(r()-0.5)*50*sc,(y0+y1)/2+(r()-0.5)*22*sc,(2+r()*8)*sc,0.045+r()*0.075);
+  }
+}
+function drawClouds() {
+  if (!cloudCanvas || cloudW!==W || cloudH!==H) {
+    cloudCanvas=document.createElement('canvas'); cloudCanvas.width=W; cloudCanvas.height=H;
+    buildWispCluster(cloudCanvas.getContext('2d'), W*0.69, H*0.09, Math.min(W,H)/800*1.05, 42);
+    cloudW=W; cloudH=H;
+  }
+  cloudTime+=0.00022; ctx.drawImage(cloudCanvas, Math.sin(cloudTime)*W*0.004, Math.sin(cloudTime*0.6)*H*0.002);
+}
+
+// ── 核心逻辑：精准还原你原件中的数学公式 ──
+function resize() { W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; cloudCanvas=null; }
+function noise(t) { return Math.sin(t*1.3+1.2)*0.4 + Math.sin(t*2.7+0.5)*0.25 + Math.sin(t*5.1+2.1)*0.15 + Math.sin(t*0.4+3.3)*0.2; }
+function fitFS(chars, maxW, maxH) {
+  let lo=4, hi=Math.min(maxH*0.92, 200);
+  for(let i=0;i<26;i++){
+    let mid=(lo+hi)/2; mctx.font=`bold ${mid}px ${FONT_FACE}`;
+    if(chars.reduce((s,c)=>s+mctx.measureText(c).width,0) <= maxW) lo=mid; else hi=mid;
+  }
+  return lo;
+}
+function buildLayout(text, KW, KH) {
+  const chars=[...text], n=chars.length; if(!n) return [];
+  const NUM_ROWS = Math.max(5, Math.min(11, Math.round(Math.sqrt(n)*1.1)));
+  const rowTs=[], rowWs=[];
+  for(let i=0;i<NUM_ROWS;i++){ let t=-1+(2/NUM_ROWS)*(i+0.5); rowTs.push(t); rowWs.push(Math.max(KW*(1-Math.abs(t))*0.88, 0)); }
+  const totalW=rowWs.reduce((a,b)=>a+b,0), alloc=rowWs.map(w=>Math.max(1,Math.round(w/totalW*n)));
+  let sum=alloc.reduce((a,b)=>a+b,0);
+  while(sum>n){ let mi=0; alloc.forEach((v,i)=>{if(v>alloc[mi])mi=i;}); if(alloc[mi]<=1)break; alloc[mi]--; sum--; }
+  while(sum<n){ let mi=0; alloc.forEach((v,i)=>{if(v>alloc[mi])mi=i;}); alloc[mi]++; sum++; }
+  const rowH=(KH*2)/NUM_ROWS, result=[], SPACING=0.8; let cur=0;
+  for(let i=0;i<NUM_ROWS && cur<n;i++){
+    const slice=chars.slice(cur, cur+alloc[i]); cur+=alloc[i];
+    const fs=fitFS(slice, rowWs[i]*2, rowH); mctx.font=`bold ${fs}px ${FONT_FACE}`;
+    const ws=slice.map(c=>mctx.measureText(c).width);
+    let x=-(ws.reduce((a,b)=>a+b,0)*SPACING)/2;
+    result.push({yPx:rowTs[i]*KH*0.78, fs, glyphs:slice.map((ch,j)=>{let g={ch,gx:x}; x+=ws[j]*SPACING; return g;})});
+  }
+  return result;
+}
+function updateRope(bpx, bpy) {
+  const ex=W*0.82, ey=H+120; st.rope[0]={x:bpx,y:bpy}; st.rope[ROPE_N]={x:ex,y:ey};
+  const segL=Math.hypot(ex-bpx,ey-bpy)/ROPE_N*1.06;
+  for(let i=1;i<ROPE_N;i++){
+    const mid=1-Math.abs(i/ROPE_N-0.5)*2;
+    st.rope[i].vx=(st.rope[i].vx||0)*0.95+(0.26+noise(st.wt*1.1)*0.13)*(0.28+mid*0.72);
+    st.rope[i].vy=(st.rope[i].vy||0)*0.95+0.22+(0.06+noise(st.wt*0.8+30)*0.04)*mid;
+    st.rope[i].x+=st.rope[i].vx; st.rope[i].y+=st.rope[i].vy;
+  }
+  for(let it=0;it<20;it++){
+    for(let i=0;i<ROPE_N;i++){
+      let a=st.rope[i], b=st.rope[i+1], dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||0.001, c=(d-segL)/d*0.5;
+      if(i>0){ a.x+=dx*c; a.y+=dy*c; } if(i<ROPE_N-1){ b.x-=dx*c; b.y-=dy*c; }
+    }
+    st.rope[0].x=bpx; st.rope[0].y=bpy; st.rope[ROPE_N].x=ex; st.rope[ROPE_N].y=ey;
+  }
+}
+
+// 核心适配调整：仅改数值，不动形状逻辑
+function rebuild(text) {
+  const isMob = W < 600;
+  // 仅改变 base 缩放和 ky 高度
+  const base = Math.min(W, H) * (isMob ? 0.82 : 0.62);
+  st.KW = base * 0.28; st.KH = base * 0.27;
+  st.kx = W*0.5; st.ky = H * (isMob ? 0.35 : 0.42);
+  st.vx=st.vy=st.ang=0; st.text=text;
+  document.fonts.load(`bold 48px ${FONT_FACE}`).then(()=>{
+    st.rows=buildLayout(text, st.KW, st.KH);
+    const bpx = st.kx - Math.sin(st.ang)*st.KH*0.78, bpy = st.ky + Math.cos(st.ang)*st.KH*0.78;
+    st.rope=Array.from({length:ROPE_N+1},(_,i)=>{let t=i/ROPE_N; return {x:bpx+(W*0.82-bpx)*t,y:bpy+(H+120-bpy)*t,vx:0,vy:0}});
+    st.fontReady=true;
+  });
+}
+
+function draw() {
+  requestAnimationFrame(draw); if(!W||!ctx) return;
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#0D47A1'); bg.addColorStop(0.4,'#1976D2'); bg.addColorStop(1,'#81D4FA');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H); drawClouds();
+  if(!st.fontReady) return;
+  st.wt+=0.006;
+  const wx=0.5+noise(st.wt)*0.35, wy=-0.04+noise(st.wt+50)*0.28;
+  st.vx+=wx*0.1+(W*0.5+noise(st.wt*0.5)*W*0.06-st.kx)*0.004;
+  st.vy+=wy*0.1+(H*(W<600?0.35:0.42)+noise(st.wt*0.45)*H*0.05-st.ky)*0.004;
+  st.vx*=0.92; st.vy*=0.91; st.kx+=st.vx; st.ky+=st.vy;
+  st.ang=-0.18+st.vx*0.13+noise(st.wt*0.85)*0.028;
+  updateRope(st.kx-Math.sin(st.ang)*st.KH*0.78, st.ky+Math.cos(st.ang)*st.KH*0.78);
+  ctx.beginPath(); ctx.moveTo(st.rope[0].x,st.rope[0].y);
+  for(let i=1;i<=ROPE_N;i++) ctx.lineTo(st.rope[i].x,st.rope[i].y);
+  ctx.strokeStyle='rgba(255,255,255,0.88)'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.save(); ctx.translate(st.kx, st.ky); ctx.rotate(st.ang);
+  ctx.fillStyle='white'; ctx.textAlign='center'; ctx.shadowBlur=4; ctx.shadowColor='rgba(0,30,100,0.2)';
+  for(let r of st.rows) { ctx.font=`bold ${r.fs}px ${FONT_FACE}`; for(let gl of r.glyphs) ctx.fillText(gl.ch, gl.gx, r.yPx); }
+  ctx.restore();
+}
+
+const fabBtn=document.getElementById('fab-btn'), musicBtn=document.getElementById('music-btn'), editPanel=document.getElementById('edit-panel'), editInput=document.getElementById('edit-input'), charCount=document.getElementById('char-count');
+function openPanel() { editInput.value=st.text; charCount.textContent=`${st.text.length}/30`; fabBtn.style.display=musicBtn.style.display='none'; editPanel.classList.add('open'); setTimeout(()=>editInput.focus(),50); }
+function closePanel() { initMusic(); editPanel.classList.remove('open'); fabBtn.style.display=musicBtn.style.display='flex'; }
+function confirm() { initMusic(); closePanel(); rebuild(editInput.value.trim()||'自由飞翔'); }
+fabBtn.addEventListener('click', openPanel);
+musicBtn.addEventListener('click', toggleMusic);
+document.getElementById('confirm-btn').addEventListener('click', confirm);
+document.getElementById('cancel-btn').addEventListener('click', closePanel);
+editInput.addEventListener('input', ()=>charCount.textContent=`${editInput.value.length}/30`);
+window.addEventListener('click', initMusic, { once:true });
+window.onload=()=>{ resize(); rebuild(st.text); draw(); };
+window.onresize=()=>{ resize(); rebuild(st.text); };
+</script>
+</body>
+</html>
